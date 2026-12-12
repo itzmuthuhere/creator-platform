@@ -252,3 +252,25 @@ model Series {
 
   @@index([slug])
 }
+
+model KitOrder {
+  id String @id
+  email String
+  source String
+  amount Int
+  payment String? @unique
+  paid DateTime? @db.Timestamptz(6)
+  refunded Boolean @default(false)
+  created DateTime @default(now()) @db.Timestamptz(6)
+  rating Int?
+  review String?
+  approved Boolean @default(false)
+  @@index([email])
+}
+
+model KitCode {
+  email String @id
+  digest String
+  sent DateTime @default(now()) @db.Timestamptz(6)
+  attempts Int @default(0)
+}

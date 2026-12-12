@@ -1,0 +1,8 @@
+CREATE TABLE "KitOrder" (
+ id TEXT PRIMARY KEY, email TEXT NOT NULL, source TEXT NOT NULL, amount INTEGER NOT NULL,
+ payment TEXT UNIQUE, paid TIMESTAMPTZ, refunded BOOLEAN NOT NULL DEFAULT false,
+ created TIMESTAMPTZ NOT NULL DEFAULT now(),
+ rating INTEGER CHECK (rating BETWEEN 1 AND 5), review TEXT, approved BOOLEAN NOT NULL DEFAULT false
+);
+CREATE INDEX "KitOrder_email_idx" ON "KitOrder"(email);
+CREATE TABLE "KitCode" (email TEXT PRIMARY KEY, digest TEXT NOT NULL, sent TIMESTAMPTZ NOT NULL DEFAULT now(), attempts INTEGER NOT NULL DEFAULT 0);

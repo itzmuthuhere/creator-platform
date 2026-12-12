@@ -13,3 +13,5 @@ reports
 !.env.example
 npm-debug.log*
 tsconfig.tsbuildinfo
+
+data/business-kit/

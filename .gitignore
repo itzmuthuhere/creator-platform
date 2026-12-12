@@ -50,3 +50,6 @@ next-env.d.ts
 
 # Claude Code local runtime state
 .claude/scheduled_tasks.lock
+
+# Paid bundles are mounted privately on Cloud Run
+/data/business-kit/
