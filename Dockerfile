@@ -67,6 +67,7 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone/public ./public
 
 # publish-run-tier Cloud Run Job: the script, its queue file, and the
 # content gate it shells out to (see scripts/publish-run-tier.mjs).
+COPY --from=builder --chown=nextjs:nodejs /app/prisma.config.ts ./prisma.config.ts
 COPY --from=builder --chown=nextjs:nodejs /app/prisma ./prisma
 COPY --from=builder --chown=nextjs:nodejs /app/scripts ./scripts
 COPY --from=builder --chown=nextjs:nodejs /app/data ./data

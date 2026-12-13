@@ -160,7 +160,11 @@ export default function Kit({
       className={s.buy}
       onClick={() => show(paid ? "downloads" : "order")}
     >
-      {paid ? "Download guides" : "Buy now · ₹" + price}
+      {paid
+        ? "Download guides"
+        : ready
+          ? "Buy now · ₹" + price
+          : "Coming soon · ₹" + price}
       <ArrowRight size={21} />
     </button>
   );
@@ -412,7 +416,7 @@ export default function Kit({
             </h2>
             {!ready ? (
               <p>
-                Checkout is currently unavailable.{" "}
+                Sales haven’t opened yet.{" "}
                 <Link href="/contact">Contact TechPulzo</Link> for help.
               </p>
             ) : (

@@ -40,6 +40,16 @@ steps:
       - -c
       - docker push "$(cat /workspace/image.txt)"
 
+  - id: kit-migration
+    name: gcr.io/cloud-builders/docker
+    entrypoint: bash
+    secretEnv: ['DATABASE_URL']
+    args:
+      - -c
+      - |
+        set -e
+        docker run --rm -e DATABASE_URL "$(cat /workspace/image.txt)" node scripts/migrate-kit.cjs
+
   - id: deploy-service
     name: gcr.io/google.com/cloudsdktool/cloud-sdk
     entrypoint: bash
