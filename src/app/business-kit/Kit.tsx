@@ -22,8 +22,40 @@ const titles = [
   "Podcast editing",
 ];
 
+const plans = [
+  {
+    id: 1,
+    name: "Tiffin service",
+    question: "Can five office lunches cover two hours of work?",
+    sales: 475,
+    cost: 310,
+    hours: 2,
+    detail:
+      "Ingredients, boxes and fuel leave ₹165. If you value two hours at ₹300, you’re ₹135 short even before rent. Try a shared pickup or adjust the price.",
+  },
+  {
+    id: 2,
+    name: "Idli batter",
+    question: "What should three 1 kg packs bring in?",
+    sales: 270,
+    cost: 174,
+    hours: 1,
+    detail:
+      "Grain, grinding, pouches and chilling leave ₹96. To cover one hour at ₹150, you’d need ₹324 for the batch, or ₹108 per pack, before overhead.",
+  },
+  {
+    id: 76,
+    name: "Podcast editing",
+    question: "Is a 15-minute episode worth two hours of editing?",
+    sales: 900,
+    cost: 120,
+    hours: 2,
+    detail:
+      "After data and storage, ₹780 remains. Allow ₹300 for two hours of work and you have ₹480 left for equipment, overhead and profit.",
+  },
+];
 const guides = [
-  "100 illustrated business ideas",
+  "100 illustrated ideas & launch plans",
   "14-day launch plan",
   "Idea scorecard",
   "Weekly business tracker",
@@ -82,6 +114,8 @@ export default function Kit({
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [paid, setPaid] = useState(false),
+    [planIndex, setPlanIndex] = useState(0),
+    [language, setLanguage] = useState("Tamil"),
     [index, setIndex] = useState(0),
     [rated, setRated] = useState(false),
     [seconds, setSeconds] = useState(0);
@@ -165,6 +199,16 @@ export default function Kit({
       <ArrowRight size={21} />
     </button>
   );
+  const plan = plans[planIndex];
+  const sample = (
+    <Image
+      unoptimized
+      src={"/business-kit/plan-" + language + "-" + plan.id + ".png"}
+      alt={language + " launch plan for " + plan.name}
+      width={960}
+      height={1264}
+    />
+  );
   const image = (i: number) => (
     <Image
       src={"/business-kit/" + (i + 1) + ".png"}
@@ -200,12 +244,12 @@ export default function Kit({
           <h1>
             100 business ideas.
             <br />
-            <em>Find yours.</em>
+            <em>100 launch plans.</em>
           </h1>
-          <p lang="ta">என்ன business ஆரம்பிக்கலாம்?</p>
+          <p lang="ta">எந்த business ஆரம்பிக்கலாம்? எப்படி ஆரம்பிக்கலாம்?</p>
           <p>
-            Compare startup costs, see who’ll buy and learn how to test your
-            idea before you invest.
+            See what to buy, who to call and how to price your first order. Each
+            illustrated idea comes with a step-by-step plan.
           </p>
         </div>
         <div className={s.art}>
@@ -246,11 +290,93 @@ export default function Kit({
           </div>
         </div>
       </div>
+      <section className={s.tryPlan} aria-label="Sample launch plans">
+        <div>
+          <small>
+            <BookOpen size={18} /> INSIDE A LAUNCH PLAN
+          </small>
+          <h2>See the numbers before you invest.</h2>
+          <div className={s.options} role="group" aria-label="Sample business">
+            {plans.map((p, i) => (
+              <button
+                key={p.id}
+                aria-pressed={i === planIndex}
+                onClick={() => setPlanIndex(i)}
+              >
+                {p.name}
+              </button>
+            ))}
+          </div>
+          <div aria-live="polite">
+            <h3>{plan.question}</h3>
+            <div className={s.math}>
+              {[
+                ["Sales", plan.sales],
+                ["Direct costs", plan.cost],
+                ["Left over", plan.sales - plan.cost],
+              ].map(([label, value]) => (
+                <div key={label}>
+                  {label}
+                  <strong>₹{value}</strong>
+                </div>
+              ))}
+            </div>
+            <p>{plan.detail}</p>
+            <p className={s.note}>
+              Example only · {plan.hours} {plan.hours === 1 ? "hour" : "hours"}{" "}
+              at ₹150/hour. Use your own costs and time in the fillable PDF.
+            </p>
+          </div>
+        </div>
+        <div className={s.sheet}>
+          <div className={s.options} role="group" aria-label="Preview language">
+            {editions.map((l) => (
+              <button
+                key={l}
+                aria-pressed={language === l}
+                onClick={() => setLanguage(l)}
+              >
+                {l === "Tamil" ? "தமிழ்" : "English"}
+              </button>
+            ))}
+          </div>
+          <button
+            className={s.paper}
+            onClick={() => show("plan")}
+            aria-label={"Enlarge " + language + " launch plan"}
+          >
+            {sample}
+          </button>
+          <button onClick={() => show("plan")}>
+            View full page <ArrowUpRight size={16} />
+          </button>
+        </div>
+      </section>
       <section className={s.inside}>
         <small>
           <Layers size={18} /> THE BUSINESS STARTER KIT
         </small>
         <h2>From your first idea to your first order.</h2>
+        <p className={s.editions}>
+          Two main guides · 210 pages in Tamil with familiar English terms and
+          263 pages in English. Each edition also includes nine companion
+          guides.
+        </p>
+        <div className={s.features}>
+          <div>
+            <h3>Get ready</h3>Check the starting budget, tools, skills and
+            permissions for your idea.
+          </div>
+          <div>
+            <h3>Find the right contact</h3>Search nearby suppliers or partners,
+            then use the sample question to start a conversation.
+          </div>
+          <div>
+            <h3>Test your first order</h3>Follow the trial steps and enter your
+            costs, hours and price in the worksheet.
+          </div>
+        </div>
+        <small>ALL 10 GUIDES IN EACH EDITION</small>
         <ol>
           {guides.map((g, i) => (
             <li key={g}>
@@ -264,7 +390,7 @@ export default function Kit({
           target="_blank"
           rel="noopener noreferrer"
         >
-          <BookOpen size={20} /> Read the Tamil sample{" "}
+          <BookOpen size={20} /> Read the Tamil idea sample{" "}
           <ArrowUpRight size={18} />
         </a>
       </section>
@@ -274,6 +400,14 @@ export default function Kit({
           [
             "Do I get both languages?",
             "Yes. You get 10 guides in Tamil and the same 10 in English. The Tamil guides use familiar English business terms.",
+          ],
+          [
+            "Can I fill in my own numbers?",
+            "Yes. Tap START HERE on any idea to open its launch plan. Use a PDF reader that supports forms and save a copy. The fields record your figures. Use the worked example to calculate your own result.",
+          ],
+          [
+            "Are the contacts verified suppliers?",
+            "The guides show which type of supplier or professional to approach and what to ask. Nearby search results are starting points. Check quotes, credentials and permissions before paying.",
           ],
           [
             "How do I get my files?",
@@ -308,7 +442,7 @@ export default function Kit({
       <dialog
         ref={dialog}
         aria-label="Business kit"
-        className={step === "preview" ? s.preview : ""}
+        className={step === "preview" || step === "plan" ? s.preview : ""}
       >
         <button
           className={s.close}
@@ -317,7 +451,21 @@ export default function Kit({
         >
           <X />
         </button>
-        {step === "preview" ? (
+        {step === "plan" ? (
+          <>
+            {sample}
+            <div className={s.controls}>
+              <button
+                onClick={() =>
+                  setLanguage(language === "Tamil" ? "English" : "Tamil")
+                }
+              >
+                {language === "Tamil" ? "English" : "தமிழ்"}
+              </button>
+              {purchase}
+            </div>
+          </>
+        ) : step === "preview" ? (
           <>
             {image(index)}
             <div className={s.controls}>

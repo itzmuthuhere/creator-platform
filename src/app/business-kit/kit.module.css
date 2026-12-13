@@ -444,3 +444,132 @@
   margin-bottom: -40px;
   z-index: 1;
 }
+.page .tryPlan {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  align-items: center;
+  gap: 6%;
+  border-top: 1px solid #cad9d1;
+  padding: 48px 0 64px;
+}
+.tryPlan small {
+  color: #00695c;
+}
+.options {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.options button {
+  border: 1px solid #adc5b9;
+  border-radius: 30px;
+  padding: 9px 13px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.options button[aria-pressed="true"] {
+  background: var(--ink);
+  color: white;
+  border-color: var(--ink);
+}
+.tryPlan h3 {
+  font-size: 23px;
+  line-height: 1.25;
+  margin: 26px 0 16px;
+  letter-spacing: -0.035em;
+}
+.math {
+  display: flex;
+  padding: 16px 0;
+  border-block: 1px solid #cad9d1;
+  margin-bottom: 18px;
+}
+.math div {
+  flex: 1;
+  font-size: 14px;
+}
+.math strong {
+  display: block;
+  font-size: 30px;
+  line-height: 1.25;
+}
+.math div:last-child {
+  color: #007462;
+}
+.tryPlan p,
+.editions,
+.features {
+  line-height: 1.6;
+}
+.tryPlan .note {
+  font-size: 14px;
+  color: #496660;
+  margin-top: 14px;
+}
+.sheet {
+  background: #e1eee7;
+  border-radius: 24px;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 20px;
+}
+.sheet > button:last-child {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 650;
+}
+.paper {
+  width: min(100%, 340px);
+  box-shadow: 0 8px 22px #1235361f;
+  cursor: zoom-in;
+}
+.paper img {
+  width: 100%;
+  height: auto;
+}
+.inside .editions {
+  max-width: 730px;
+  color: #e1eee7;
+}
+.features {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  margin: 28px 0 38px;
+}
+.features h3 {
+  color: var(--lime);
+  margin-bottom: 6px;
+  font-size: 19px;
+}
+@media (max-width: 760px) {
+  .page .tryPlan,
+  .features {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .page .tryPlan {
+    padding: 32px 0;
+  }
+  .options button {
+    font-size: 13px;
+    padding: 9px 10px;
+  }
+  .sheet {
+    padding: 14px;
+  }
+  .math div {
+    font-size: 12px;
+  }
+  .math strong {
+    font-size: 26px;
+  }
+  .features {
+    gap: 16px;
+  }
+  .tryPlan h3 {
+    font-size: 20px;
+  }
+}

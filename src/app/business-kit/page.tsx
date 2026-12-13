@@ -6,7 +6,7 @@ import Kit from "./Kit";
 export const metadata = {
   title: "100 Business Ideas for India | Nithie NR",
   description:
-    "Explore 100 illustrated business ideas, compare costs and plan your first sale. Tamil and English included.",
+    "Preview 100 illustrated ideas with step-by-step launch plans, supplier questions and editable cost worksheets. Get 10 guides each in Tamil and English.",
   alternates: { canonical: "https://techpulzo.in/business-kit" },
 };
 export default async function Page({
