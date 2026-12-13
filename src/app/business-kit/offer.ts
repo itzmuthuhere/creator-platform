@@ -16,14 +16,17 @@ export function offer(src: unknown) {
 export const editions = ["Tamil-Mix", "English", "Tamil"] as const;
 export function enabled() {
   return (
+    (process.env.CASHFREE_MODE === "production" ||
+      (process.env.CASHFREE_MODE === "sandbox" &&
+        process.env.NODE_ENV !== "production")) &&
     [
-      "RAZORPAY_KEY_ID",
-      "RAZORPAY_KEY_SECRET",
-      "RAZORPAY_WEBHOOK_SECRET",
+      "CASHFREE_APP_ID",
+      "CASHFREE_SECRET_KEY",
       "RESEND_API_KEY",
       "EMAIL_FROM",
       "DATABASE_URL",
       "KIT_SECRET",
-    ].every((k) => !!process.env[k]) && process.env.KIT_SECRET!.length >= 32
+    ].every((k) => !!process.env[k]) &&
+    process.env.KIT_SECRET!.length >= 32
   );
 }

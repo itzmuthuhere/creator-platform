@@ -35,19 +35,19 @@ const guides = [
   "Instagram sales guide",
   "18 business profiles",
 ];
-type Payment = {
-  razorpay_payment_id: string;
-  razorpay_order_id: string;
-  razorpay_signature: string;
-};
 type WindowPay = Window & {
-  Razorpay?: new (options: Record<string, unknown>) => { open: () => void };
+  Cashfree?: (options: { mode: string }) => {
+    checkout: (options: {
+      paymentSessionId: string;
+      redirectTarget: string;
+    }) => Promise<{ error?: unknown }>;
+  };
 };
 async function loadPay() {
-  if (!(window as WindowPay).Razorpay)
+  if (!(window as WindowPay).Cashfree)
     await new Promise<void>((resolve, reject) => {
       const script = document.createElement("script");
-      script.src = "https://checkout.razorpay.com/v1/checkout.js";
+      script.src = "https://sdk.cashfree.com/js/v3/cashfree.js";
       script.onload = () => resolve();
       script.onerror = () =>
         reject(
@@ -57,7 +57,7 @@ async function loadPay() {
         );
       document.head.appendChild(script);
     });
-  return (window as WindowPay).Razorpay!;
+  return (window as WindowPay).Cashfree!;
 }
 export default function Kit({
   price,
@@ -79,6 +79,7 @@ export default function Kit({
   }, []);
   const dialog = useRef<HTMLDialogElement>(null);
   const [step, setStep] = useState("order"),
+    [phone, setPhone] = useState(""),
     [email, setEmail] = useState(""),
     [otp, setOtp] = useState(""),
     [error, setError] = useState(""),
@@ -113,7 +114,7 @@ export default function Kit({
       const r = await fetch("/api/kit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, email, otp, source, ...extra }),
+        body: JSON.stringify({ action, email, phone, otp, source, ...extra }),
       });
       const data = await r.json();
       if (!r.ok) {
@@ -132,21 +133,20 @@ export default function Kit({
         setOtp("");
         show("verify");
       } else if (Pay) {
-        const pay = new Pay({
-          ...data,
-          currency: "INR",
-          name: "TechPulzo × Nithie NR",
-          description: "Business Kit • Tamil + English",
-          prefill: { email },
-          theme: { color: "#10473f" },
-          modal: { ondismiss: () => show("order") },
-          handler: (p: Payment) => {
-            show("recover");
-            void submit("confirm", p);
-          },
-        });
         dialog.current?.close();
-        pay.open();
+        try {
+          await Pay({ mode: data.mode }).checkout({
+            paymentSessionId: data.paymentSessionId,
+            redirectTarget: "_modal",
+          });
+          show("recover");
+          await submit("confirm", { order_id: data.order_id });
+        } catch {
+          show("recover");
+          setError(
+            "Checkout interrupted. If debited, check your inbox before retrying.",
+          );
+        }
       }
     } catch (e) {
       dialog.current?.showModal();
@@ -292,7 +292,7 @@ export default function Kit({
           ],
           [
             "How do I get my files?",
-            "Pay through Razorpay and enter the six-digit code sent to your email. Tap a ZIP to download it, then open it in Files on your phone to extract the PDFs.",
+            "Pay through Cashfree and enter the six-digit code sent to your email. Tap a ZIP to download it, then open it in Files on your phone to extract the PDFs.",
           ],
           [
             "Can I come back later?",
@@ -458,13 +458,27 @@ export default function Kit({
                         onChange={(e) => setEmail(e.target.value)}
                       />
                     </label>
+                    {step === "order" && (
+                      <label>
+                        Mobile number
+                        <input
+                          type="tel"
+                          required
+                          inputMode="tel"
+                          autoComplete="tel"
+                          placeholder="10-digit Indian number"
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value)}
+                        />
+                      </label>
+                    )}
                   </>
                 )}
                 <button className={s.buy} disabled={busy}>
                   {busy
                     ? "Please wait…"
                     : step === "order"
-                      ? "Pay ₹" + price + " with Razorpay"
+                      ? "Pay ₹" + price + " with Cashfree"
                       : step === "verify"
                         ? "Verify & download"
                         : "Send email code"}

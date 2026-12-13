@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
+import {
+  createHmac,
+  randomUUID,
+  randomInt,
+  timingSafeEqual,
+} from "node:crypto";
 import { readFile, access } from "node:fs/promises";
 import { join } from "node:path";
 import { prisma as db } from "@/lib/prisma";
@@ -21,14 +26,17 @@ function result(error = "", status = 400) {
 const unavailable = () =>
   result("Checkout is temporarily unavailable. Please try again later.", 503);
 async function gateway(path: string, body?: object) {
-  const auth = Buffer.from(
-    process.env.RAZORPAY_KEY_ID + ":" + process.env.RAZORPAY_KEY_SECRET,
-  ).toString("base64");
-  const r = await fetch("https://api.razorpay.com/v1/" + path, {
+  const origin =
+    process.env.CASHFREE_MODE === "production"
+      ? "https://api.cashfree.com"
+      : "https://sandbox.cashfree.com";
+  const r = await fetch(origin + "/pg/" + path, {
     method: body ? "POST" : "GET",
     cache: "no-store",
     headers: {
-      Authorization: "Basic " + auth,
+      "x-client-id": process.env.CASHFREE_APP_ID!,
+      "x-client-secret": process.env.CASHFREE_SECRET_KEY!,
+      "x-api-version": "2025-01-01",
       "Content-Type": "application/json",
     },
     body: body ? JSON.stringify(body) : undefined,
@@ -135,33 +143,88 @@ async function grant(p: Payment, notify: boolean) {
     await code(prior.email);
   return result();
 }
+async function settle(id: string, notify: boolean) {
+  if (!/^kit_[a-f0-9]{32}$/.test(id)) return result("Unknown order");
+  const [local] = await db.$queryRaw<
+    { amount: number; refunded: boolean }[]
+  >`SELECT amount,refunded FROM "KitOrder" WHERE id=${id}`;
+  if (!local || local.refunded)
+    return notify ? result("Order unavailable") : result();
+  const order = await gateway("orders/" + id);
+  if (
+    order.order_id !== id ||
+    order.order_currency !== "INR" ||
+    Math.round(Number(order.order_amount) * 100) !== local.amount ||
+    order.order_status !== "PAID"
+  )
+    return result(
+      "Payment not confirmed yet. If debited, check your email and do not pay again.",
+      409,
+    );
+  const payments = await gateway("orders/" + id + "/payments");
+  const p = payments.find(
+    (x: { payment_status: string; order_id: string }) =>
+      x.payment_status === "SUCCESS" && x.order_id === id,
+  );
+  if (
+    !p?.cf_payment_id ||
+    p.payment_currency !== "INR" ||
+    Math.round(Number(p.payment_amount) * 100) !== local.amount
+  )
+    return result(
+      "Payment not confirmed. Please check your email before retrying.",
+      409,
+    );
+  return grant(
+    {
+      id: "cf_" + p.cf_payment_id,
+      order_id: id,
+      amount: local.amount,
+      currency: "INR",
+      status: "captured",
+      amount_refunded: 0,
+    },
+    notify,
+  );
+}
 export async function POST(req: NextRequest) {
   try {
     const raw = await req.text();
     if (req.nextUrl.searchParams.has("webhook")) {
-      const key = process.env.RAZORPAY_WEBHOOK_SECRET;
+      const key = process.env.CASHFREE_SECRET_KEY;
+      const timestamp = req.headers.get("x-webhook-timestamp");
       if (
         !key ||
-        !same(mac(raw, key), req.headers.get("x-razorpay-signature") || "")
+        !timestamp ||
+        !enabled() ||
+        !same(
+          createHmac("sha256", key)
+            .update(timestamp + raw)
+            .digest("base64"),
+          req.headers.get("x-webhook-signature") || "",
+        )
       )
         return result("Invalid signature", 403);
-      const event = JSON.parse(raw);
-      if (event.event === "payment.captured") {
-        const p = event.payload.payment.entity;
-        if (!p.order_id) return result();
-        const [known] = await db.$queryRaw<
-          { id: string }[]
-        >`SELECT id FROM "KitOrder" WHERE id=${p.order_id} AND NOT refunded`;
-        if (!known) return result();
-        return await grant(p, false);
-      }
-      if (event.event === "refund.processed") {
-        const p = await gateway(
-          "payments/" +
-            encodeURIComponent(event.payload.refund.entity.payment_id),
-        );
-        if (p.amount_refunded >= p.amount && p.order_id)
-          await db.$executeRaw`UPDATE "KitOrder" SET refunded=true WHERE id=${p.order_id} AND (payment IS NULL OR payment=${p.id})`;
+      const e = JSON.parse(raw),
+        id = e.data?.order?.order_id || e.data?.refund?.order_id;
+      if (typeof id !== "string" || !id.startsWith("kit_")) return result();
+      if (e.type === "PAYMENT_SUCCESS_WEBHOOK") return await settle(id, false);
+      if (
+        e.data?.refund?.refund_status === "SUCCESS" &&
+        /^kit_[a-f0-9]{32}$/.test(id)
+      ) {
+        const refunds = await gateway("orders/" + id + "/refunds");
+        const total = refunds
+          .filter(
+            (r: { refund_status: string; order_id: string }) =>
+              r.refund_status === "SUCCESS" && r.order_id === id,
+          )
+          .reduce(
+            (a: number, r: { refund_amount: number }) =>
+              a + Math.round(r.refund_amount * 100),
+            0,
+          );
+        await db.$executeRaw`UPDATE "KitOrder" SET refunded=true WHERE id=${id} AND amount<=${total}::integer`;
       }
       return result();
     }
@@ -184,22 +247,7 @@ export async function POST(req: NextRequest) {
       return result();
     }
     if (!enabled()) return unavailable();
-    if (b.action === "confirm") {
-      if (
-        !/^pay_[a-zA-Z0-9]+$/.test(b.razorpay_payment_id) ||
-        !same(
-          mac(
-            b.razorpay_order_id + "|" + b.razorpay_payment_id,
-            process.env.RAZORPAY_KEY_SECRET,
-          ),
-          b.razorpay_signature,
-        )
-      )
-        return result("Invalid payment confirmation", 403);
-      const p = await gateway("payments/" + b.razorpay_payment_id);
-      if (p.order_id !== b.razorpay_order_id) return result("Order mismatch");
-      return await grant(p, true);
-    }
+    if (b.action === "confirm") return await settle(String(b.order_id), true);
     const email = String(b.email || "")
       .trim()
       .toLowerCase();
@@ -232,16 +280,30 @@ export async function POST(req: NextRequest) {
       if (b.action === "recover") return NextResponse.json({ sent: true });
       await Promise.all(editions.map((x) => access(file(x))));
       const { price, source } = offer(b.source);
+      const phone = String(b.phone || "")
+        .replace(/[ -]/g, "")
+        .replace(/^\+91/, "");
+      if (!/^[6-9]\d{9}$/.test(phone))
+        return result("Enter a 10-digit Indian mobile number.");
+      const id = "kit_" + randomUUID().replaceAll("-", "");
       const order = await gateway("orders", {
-        amount: price * 100,
-        currency: "INR",
-        notes: { product: "business-kit", source },
+        order_id: id,
+        order_amount: price,
+        order_currency: "INR",
+        customer_details: {
+          customer_id: id,
+          customer_email: email,
+          customer_phone: phone,
+        },
+        order_note: "TechPulzo Business Kit",
       });
-      await db.$executeRaw`INSERT INTO "KitOrder"(id,email,source,amount) VALUES (${order.id},${email},${source},${price * 100}::integer)`;
+      if (!order.payment_session_id || order.order_id !== id)
+        return unavailable();
+      await db.$executeRaw`INSERT INTO "KitOrder"(id,email,source,amount) VALUES (${id},${email},${source},${price * 100}::integer)`;
       return NextResponse.json({
-        order_id: order.id,
-        amount: order.amount,
-        key: process.env.RAZORPAY_KEY_ID,
+        order_id: id,
+        paymentSessionId: order.payment_session_id,
+        mode: process.env.CASHFREE_MODE,
       });
     }
     return result("Unknown action");
