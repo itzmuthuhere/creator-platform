@@ -13,7 +13,9 @@ export function offer(src: unknown) {
     throw Error("Check kit price");
   return { price, source };
 }
-export const editions = ["Tamil-Mix", "English", "Tamil"] as const;
+export const editions = ["Tamil", "English"] as const;
+export const archiveName = (name: string) =>
+  name === "Tamil" ? "Tamil-Mix.zip" : "English.zip";
 export function enabled() {
   return (
     (process.env.CASHFREE_MODE === "production" ||

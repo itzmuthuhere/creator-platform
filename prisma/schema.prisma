@@ -254,6 +254,7 @@ model Series {
 }
 
 model KitOrder {
+  feedback KitFeedback[]
   id String @id
   email String
   source String
@@ -273,4 +274,13 @@ model KitCode {
   digest String
   sent DateTime @default(now()) @db.Timestamptz(6)
   attempts Int @default(0)
+}
+
+model KitFeedback {
+  id Int @id @default(autoincrement())
+  orderId String
+  order KitOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  rating Int?
+  comment String
+  submitted DateTime? @default(now()) @db.Timestamptz(6)
 }

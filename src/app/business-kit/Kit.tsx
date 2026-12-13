@@ -12,7 +12,6 @@ import {
   ChevronLeft,
   X,
   ShieldCheck,
-  Star,
   Layers,
 } from "lucide-react";
 import { editions } from "./offer";
@@ -22,7 +21,7 @@ const titles = [
   "Idli & dosa batter supply",
   "Podcast editing",
 ];
-const labels = ["Tamil + English mix", "English", "தமிழ்"];
+
 const guides = [
   "100 illustrated business ideas",
   "14-day launch plan",
@@ -63,12 +62,10 @@ export default function Kit({
   price,
   source,
   ready,
-  reviews,
 }: {
   price: number;
   source: string;
   ready: boolean;
-  reviews: { rating: number; review: string }[];
 }) {
   const [sticky, setSticky] = useState(false);
   useEffect(() => {
@@ -267,32 +264,16 @@ export default function Kit({
           target="_blank"
           rel="noopener noreferrer"
         >
-          <BookOpen size={20} /> Read the Tamil + English sample{" "}
+          <BookOpen size={20} /> Read the Tamil sample{" "}
           <ArrowUpRight size={18} />
         </a>
       </section>
-      {reviews.length > 0 && (
-        <section>
-          <h2>What buyers say</h2>
-          {reviews.map(({ rating, review }, i) => (
-            <blockquote key={i}>
-              <b>
-                {Array.from({ length: rating }, (_, j) => (
-                  <Star key={j} size={16} fill="currentColor" />
-                ))}{" "}
-                Verified buyer
-              </b>
-              {review}
-            </blockquote>
-          ))}
-        </section>
-      )}
       <section>
         <h2>Before you buy</h2>
         {[
           [
             "Do I get both languages?",
-            "Yes. Download all 10 guides in English, conversational Tamil mixed with English, and pure Tamil. All three editions are included.",
+            "Yes. You get 10 guides in Tamil and the same 10 in English. The Tamil guides use familiar English business terms.",
           ],
           [
             "How do I get my files?",
@@ -350,24 +331,28 @@ export default function Kit({
           <>
             <h2>Your guides</h2>
             <p>
-              All editions are yours. Open each ZIP in Files to extract the
-              PDFs.
+              Both languages are included. Open each ZIP in Files to extract the
+              10 PDFs.
             </p>
-            {editions.map((name, i) => (
+            {editions.map((name) => (
               <a
                 className={s.file}
                 key={name}
                 download
                 href={"/api/kit?book=" + name}
               >
-                {labels[i]} · ZIP <Download size={18} />
+                {name} · ZIP <Download size={18} />
               </a>
             ))}
             {rated ? (
-              <p>Thanks! Your review is awaiting approval.</p>
+              <p>Thank you. Your feedback stays private.</p>
             ) : (
               <details>
-                <summary>Leave a review</summary>
+                <summary>Give private feedback</summary>
+                <p>
+                  Only the TechPulzo team can see your feedback. We use it to
+                  improve the guides.
+                </p>
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
@@ -396,10 +381,11 @@ export default function Kit({
                   <textarea
                     required
                     name="review"
-                    placeholder="Share your experience publicly without your name"
+                    aria-label="Private feedback"
+                    placeholder="What helped you? What could we improve?"
                     maxLength={400}
                   />
-                  <button disabled={busy}>Submit review</button>
+                  <button disabled={busy}>Send feedback</button>
                 </form>
               </details>
             )}
@@ -448,7 +434,7 @@ export default function Kit({
                   <>
                     <p>
                       {step === "order"
-                        ? "English, Tamil and Tamil + English mix. We’ll email your download code after payment."
+                        ? "Both Tamil and English are included. We’ll email your download code after payment."
                         : "Use your purchase email to receive a new code."}
                     </p>
                     <label>

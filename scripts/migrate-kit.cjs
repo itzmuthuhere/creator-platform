@@ -21,15 +21,17 @@ async function run() {
   const applied = new Set(
     rows.filter((x) => x.finished_at).map((x) => x.migration_name),
   );
-  if (applied.has(kit)) return;
+  const feedback = "20261213010000_kit_feedback";
+  if (applied.has(feedback)) return;
   const pending = readdirSync("prisma/migrations", {
     withFileTypes: true,
   }).filter((x) => x.isDirectory() && !applied.has(x.name));
   if (
     rows.some((x) => !x.finished_at) ||
     !applied.has("20260817120000_add_editorial_approved") ||
-    pending.length !== 1 ||
-    pending[0].name !== kit
+    !pending.length ||
+    pending.some((x) => ![kit, feedback].includes(x.name)) ||
+    !pending.some((x) => x.name === feedback)
   )
     throw Error("Check database history");
   execFileSync(

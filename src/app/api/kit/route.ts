@@ -9,9 +9,14 @@ import { readFile, access } from "node:fs/promises";
 import { join } from "node:path";
 import { prisma as db } from "@/lib/prisma";
 import { sendEmail } from "@/lib/email";
-import { offer, editions, enabled } from "../../business-kit/offer";
+import {
+  offer,
+  editions,
+  enabled,
+  archiveName,
+} from "../../business-kit/offer";
 const file = (name: string) =>
-  join(process.cwd(), "data", "business-kit", name + ".zip");
+  join(process.cwd(), "data", "business-kit", archiveName(name));
 const mac = (value: string, key = process.env.KIT_SECRET!) =>
   createHmac("sha256", key).update(value).digest("hex");
 const same = (a: string, b: string) =>
@@ -67,7 +72,8 @@ async function session(req: NextRequest) {
   return row?.id;
 }
 export async function GET(req: NextRequest) {
-  const name = req.nextUrl.searchParams.get("book");
+  const requested = req.nextUrl.searchParams.get("book");
+  const name = requested === "Tamil-Mix" ? "Tamil" : requested;
   if (!(await session(req)))
     return NextResponse.json({ access: false }, { status: 401 });
   if (!name)
@@ -242,8 +248,8 @@ export async function POST(req: NextRequest) {
         !b.review.trim() ||
         b.review.length > 400
       )
-        return result("Enter a rating and a short review.");
-      await db.$executeRaw`UPDATE "KitOrder" SET rating=${b.rating}::integer, review=${b.review.trim()},approved=false WHERE id=${id}`;
+        return result("Enter a rating and a short comment.");
+      await db.$executeRaw`INSERT INTO "KitFeedback" ("orderId",rating,comment) VALUES (${id},${b.rating}::integer,${b.review.trim()})`;
       return result();
     }
     if (!enabled()) return unavailable();

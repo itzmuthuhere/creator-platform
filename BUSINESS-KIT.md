@@ -5,7 +5,7 @@ The landing page is at /business-kit. Checkout stays unavailable until the provi
 ## Prepare the service
 
 1. Use the project's Node 22 runtime. Run `npx prisma generate` at build time. Review pending migrations with `npx prisma migrate status` against the intended PostgreSQL database. Apply the reviewed migrations with `npx prisma migrate deploy`. The kit migration creates KitOrder and KitCode.
-2. Deliver English.zip, Tamil.zip and Tamil-Mix.zip privately under data/business-kit in the server working directory. This repository is public. Git and Docker exclude the paid files. Mount a private read-only Cloud Storage volume containing the three ZIPs at /app/data/business-kit on the Cloud Run web service. Never put paid ZIPs in public. Only the three sample images and the free PDF belong in public/business-kit.
+2. Deliver English.zip and Tamil-Mix.zip privately under data/business-kit in the server working directory. This repository is public. Git and Docker exclude the paid files. Mount a private read-only Cloud Storage volume containing the two customer ZIPs at /app/data/business-kit on the Cloud Run web service. Never put paid ZIPs in public. Only the three sample images and the free PDF belong in public/business-kit.
 3. Set runtime secrets through your host's secrets manager. Use separate values in test and production. Do not put secrets in NEXT_PUBLIC variables or chat.
 
 | Setting | Value |
@@ -34,7 +34,7 @@ All links are public and shareable. Source tags identify a campaign and do not p
 
 ## Reviews and support
 
-Buyers can submit a rating and review from the download window. Use Prisma Studio on the intended database to inspect KitOrder rows with a review. Check for private information before setting approved to true. Only approved reviews from paid, unrefunded orders are displayed. An edit requires approval again. No buyer name or email is displayed.
+The Tamil download uses Tamil-Mix.zip. English uses English.zip. View all private ratings and comments in KitFeedback using Prisma Studio. Prior comments have no submission timestamp. No comments are published.
 
 Access sessions last 24 hours. Buyers can return to Already purchased with the same email. Codes expire after five minutes, allow five attempts and have a 60-second resend interval. If someone paid with a mistyped email, verify the order in Cashfree through support before correcting it.
 

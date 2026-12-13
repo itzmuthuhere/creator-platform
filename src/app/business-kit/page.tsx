@@ -1,7 +1,7 @@
 import { access } from "node:fs/promises";
 import { join } from "node:path";
 import { prisma } from "@/lib/prisma";
-import { offer, enabled, editions } from "./offer";
+import { offer, enabled, editions, archiveName } from "./offer";
 import Kit from "./Kit";
 export const metadata = {
   title: "100 Business Ideas for India | Nithie NR",
@@ -16,15 +16,14 @@ export default async function Page({
 }) {
   const deal = offer((await searchParams).src);
   let ready = false;
-  let reviews: { rating: number; review: string }[] = [];
   if (enabled()) {
     try {
-      reviews = await prisma.$queryRaw<
-        typeof reviews
-      >`SELECT rating,review FROM "KitOrder" WHERE approved AND paid IS NOT NULL AND NOT refunded AND review IS NOT NULL AND rating IS NOT NULL ORDER BY paid DESC LIMIT 6`;
+      await prisma.$queryRaw`SELECT id FROM "KitOrder" LIMIT 0`;
       await Promise.all(
         editions.map((name) =>
-          access(join(process.cwd(), "data", "business-kit", name + ".zip")),
+          access(
+            join(process.cwd(), "data", "business-kit", archiveName(name)),
+          ),
         ),
       );
       ready = true;
@@ -34,5 +33,5 @@ export default async function Page({
       );
     }
   }
-  return <Kit {...deal} ready={ready} reviews={reviews} />;
+  return <Kit {...deal} ready={ready} />;
 }
