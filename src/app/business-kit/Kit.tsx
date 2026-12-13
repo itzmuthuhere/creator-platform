@@ -345,10 +345,10 @@ export default function Kit({
               </a>
             ))}
             {rated ? (
-              <p>Thank you. Your feedback stays private.</p>
+              <p>Thank you for your feedback.</p>
             ) : (
               <details>
-                <summary>Give private feedback</summary>
+                <summary>Feedback</summary>
                 <p>
                   Only the TechPulzo team can see your feedback. We use it to
                   improve the guides.
@@ -381,7 +381,7 @@ export default function Kit({
                   <textarea
                     required
                     name="review"
-                    aria-label="Private feedback"
+                    aria-label="Feedback"
                     placeholder="What helped you? What could we improve?"
                     maxLength={400}
                   />
