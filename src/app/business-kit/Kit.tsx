@@ -397,7 +397,7 @@ export default function Kit({
               {step === "order"
                 ? "Get all 10 guides"
                 : step === "verify"
-                  ? "Check your email"
+                  ? "Enter your download code"
                   : "Access your guides"}
             </h2>
             {!ready ? (
@@ -415,8 +415,8 @@ export default function Kit({
                 {step === "verify" ? (
                   <>
                     <p>
-                      If a paid order matches {email}, use the code sent to your
-                      inbox. It expires in 5 minutes.
+                      If we found your purchase, we emailed a six-digit
+                      TechPulzo code to {email}. It expires in 5 minutes.
                     </p>
                     <input
                       required
@@ -434,7 +434,7 @@ export default function Kit({
                   <>
                     <p>
                       {step === "order"
-                        ? "Both Tamil and English are included. We’ll email your download code after payment."
+                        ? "Enter the email where you want to receive your TechPulzo download code after payment. Both editions are included."
                         : "Use your purchase email to receive a new code."}
                     </p>
                     <label>
@@ -450,10 +450,9 @@ export default function Kit({
                     </label>
                     {step === "order" && (
                       <label>
-                        Mobile number
+                        Mobile number (optional)
                         <input
                           type="tel"
-                          required
                           inputMode="tel"
                           autoComplete="tel"
                           placeholder="10-digit Indian number"

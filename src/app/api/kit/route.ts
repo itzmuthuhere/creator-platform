@@ -47,6 +47,12 @@ async function gateway(path: string, body?: object) {
     body: body ? JSON.stringify(body) : undefined,
     signal: AbortSignal.timeout(12000),
   });
+  if (
+    path === "orders" &&
+    [400, 422].includes(r.status) &&
+    /phone|mobile/i.test(await r.text())
+  )
+    return { phoneRequired: true };
   if (!r.ok) throw Error("Payment provider unavailable");
   return r.json();
 }
@@ -97,16 +103,34 @@ async function code(email: string) {
   const inserted =
     await db.$executeRaw`INSERT INTO "KitCode"(email,digest) VALUES (${email},${hash}) ON CONFLICT(email) DO UPDATE SET digest=excluded.digest,sent=now(),attempts=0 WHERE "KitCode".sent < now()-interval '60 seconds'`;
   if (!inserted) return;
-  const text =
-    "Your TechPulzo Business Kit code is " +
-    otp +
-    ". It expires in 5 minutes. Visit https://techpulzo.in/business-kit and choose Already purchased to return. Never share this code.";
+  const text = `Your TechPulzo download code is ${otp}.
+
+Enter it on the Business Kit page within 5 minutes to unlock your Tamil and English downloads. Never share this code.
+
+Closed the page? Visit https://techpulzo.in/business-kit and select “Already purchased” with your purchase email. You won't be charged again.
+
+If you didn't request this code, you can ignore this email.`;
+  const html = `<!doctype html><html lang="en"><body style="margin:0;background:#f2f6f5;color:#163634;font:16px/1.55 Arial,sans-serif">
+<div style="display:none;max-height:0;overflow:hidden">Your private code for the Tamil and English editions expires in 5 minutes.</div>
+<div style="padding:24px 12px"><div style="max-width:500px;margin:auto;background:white;border-radius:16px;overflow:hidden">
+<div style="background:#0c3533;color:white;padding:22px 24px;font-size:22px;font-weight:bold">Tech<span style="color:#ddfc79">Pulzo</span></div>
+<div style="padding:26px 24px">
+<div style="font-size:12px;font-weight:bold;letter-spacing:2px;color:#177260">BUSINESS KIT</div>
+<h1 style="margin:6px 0 12px;font-size:24px;line-height:1.25">Your download code</h1>
+Return to TechPulzo and enter this code to unlock both the Tamil and English editions.
+<div style="background:#edf8f2;text-align:center;border-radius:12px;margin:20px 0;padding:18px 0">
+<div style="font:bold 34px monospace;letter-spacing:5px">${otp}</div>
+<div style="font-size:14px;margin-top:6px">Expires in 5 minutes</div></div>
+<strong>Keep this code private.</strong> Our team will never ask you to share it.
+<hr style="border:0;border-top:1px solid #dae6e3;margin:22px 0">
+<div style="font-size:14px;color:#48625e"><strong>Closed the page?</strong> Open the <a style="color:#106956" href="https://techpulzo.in/business-kit">Business Kit</a>, select “Already purchased” and enter your purchase email. You won’t be charged again.<br><br>If you didn’t request this code, you can ignore this email.</div>
+</div></div></div></body></html>`;
   try {
     await sendEmail({
       to: email,
       subject: "Your TechPulzo download code",
       text,
-      html: "<p>" + text + "</p>",
+      html,
     });
   } catch {
     await db.$executeRaw`DELETE FROM "KitCode" WHERE email=${email} AND digest=${hash}`;
@@ -289,7 +313,7 @@ export async function POST(req: NextRequest) {
       const phone = String(b.phone || "")
         .replace(/[ -]/g, "")
         .replace(/^\+91/, "");
-      if (!/^[6-9]\d{9}$/.test(phone))
+      if (phone && !/^[6-9]\d{9}$/.test(phone))
         return result("Enter a 10-digit Indian mobile number.");
       const id = "kit_" + randomUUID().replaceAll("-", "");
       const order = await gateway("orders", {
@@ -298,11 +322,15 @@ export async function POST(req: NextRequest) {
         order_currency: "INR",
         customer_details: {
           customer_id: id,
-          customer_email: email,
-          customer_phone: phone,
+          // Cashfree requires ten digits and permits dummy details. Keep email local.
+          customer_phone: phone || "0000000000",
         },
         order_note: "TechPulzo Business Kit",
       });
+      if (order.phoneRequired)
+        return result(
+          "Cashfree needs a valid mobile number for this payment. Enter your 10-digit number to continue.",
+        );
       if (!order.payment_session_id || order.order_id !== id)
         return unavailable();
       await db.$executeRaw`INSERT INTO "KitOrder"(id,email,source,amount) VALUES (${id},${email},${source},${price * 100}::integer)`;
