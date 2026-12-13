@@ -345,7 +345,7 @@ export default function Kit({
               </a>
             ))}
             {rated ? (
-              <p>Thank you for your feedback.</p>
+              <p>Thank you. Your feedback stays private.</p>
             ) : (
               <details>
                 <summary>Feedback</summary>
@@ -381,7 +381,7 @@ export default function Kit({
                   <textarea
                     required
                     name="review"
-                    aria-label="Feedback"
+                    aria-label="Private feedback"
                     placeholder="What helped you? What could we improve?"
                     maxLength={400}
                   />
