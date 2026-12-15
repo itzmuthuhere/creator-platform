@@ -17,6 +17,7 @@ export default function PrivacyPage() {
           <section>
             <h2 className="text-lg font-semibold text-gray-900 dark:text-white">1. Information we collect</h2>
             <p className="mt-3">We collect information you provide directly (such as your email when subscribing to our newsletter) and information collected automatically (such as your IP address, browser type, and pages visited via analytics tools).</p>
+            <p className="mt-3">For shop orders we store your contact details, product, amount and payment reference. Physical orders also require a recipient name and delivery address for shipping. Cashfree processes payments and receives your mobile number. Resend delivers order emails and digital download links. For affiliate offers, we count clicks and the retailer handles your purchase under its own privacy policy.</p>
           </section>
           <section>
             <h2 className="text-lg font-semibold text-gray-900 dark:text-white">2. How we use your information</h2>

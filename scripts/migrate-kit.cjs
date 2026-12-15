@@ -22,7 +22,8 @@ async function run() {
     rows.filter((x) => x.finished_at).map((x) => x.migration_name),
   );
   const feedback = "20261213010000_kit_feedback";
-  if (applied.has(feedback)) return;
+  const shop = "20261215000000_shop";
+  if (applied.has(shop) && applied.has(feedback) && applied.has(kit)) return;
   const pending = readdirSync("prisma/migrations", {
     withFileTypes: true,
   }).filter((x) => x.isDirectory() && !applied.has(x.name));
@@ -30,8 +31,8 @@ async function run() {
     rows.some((x) => !x.finished_at) ||
     !applied.has("20260817120000_add_editorial_approved") ||
     !pending.length ||
-    pending.some((x) => ![kit, feedback].includes(x.name)) ||
-    !pending.some((x) => x.name === feedback)
+    pending.some((x) => ![kit, feedback, shop].includes(x.name)) ||
+    !pending.some((x) => x.name === shop)
   )
     throw Error("Check database history");
   execFileSync(
@@ -39,7 +40,7 @@ async function run() {
     ["node_modules/prisma/build/index.js", "migrate", "deploy"],
     { stdio: "pipe", timeout: 90000 },
   );
-  console.log("Business Kit migration completed");
+  console.log("Business Kit and shop migrations completed");
 }
 run().catch((e) => {
   console.error(

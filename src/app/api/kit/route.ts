@@ -1,3 +1,5 @@
+import { gateway } from "@/lib/cashfree";
+import { shopEvent } from "@/lib/shop";
 import { NextRequest, NextResponse } from "next/server";
 import {
   createHmac,
@@ -30,32 +32,6 @@ function result(error = "", status = 400) {
 }
 const unavailable = () =>
   result("Checkout is temporarily unavailable. Please try again later.", 503);
-async function gateway(path: string, body?: object) {
-  const origin =
-    process.env.CASHFREE_MODE === "production"
-      ? "https://api.cashfree.com"
-      : "https://sandbox.cashfree.com";
-  const r = await fetch(origin + "/pg/" + path, {
-    method: body ? "POST" : "GET",
-    cache: "no-store",
-    headers: {
-      "x-client-id": process.env.CASHFREE_APP_ID!,
-      "x-client-secret": process.env.CASHFREE_SECRET_KEY!,
-      "x-api-version": "2025-01-01",
-      "Content-Type": "application/json",
-    },
-    body: body ? JSON.stringify(body) : undefined,
-    signal: AbortSignal.timeout(12000),
-  });
-  if (
-    path === "orders" &&
-    [400, 422].includes(r.status) &&
-    /phone|mobile/i.test(await r.text())
-  )
-    return { phoneRequired: true };
-  if (!r.ok) throw Error("Payment provider unavailable");
-  return r.json();
-}
 async function owned(email: string) {
   const [row] = await db.$queryRaw<
     { id: string }[]
@@ -237,6 +213,7 @@ export async function POST(req: NextRequest) {
         return result("Invalid signature", 403);
       const e = JSON.parse(raw),
         id = e.data?.order?.order_id || e.data?.refund?.order_id;
+      if (typeof id === "string" && /^shop_[a-f0-9]{32}$/.test(id)) return await shopEvent(id,e);
       if (typeof id !== "string" || !id.startsWith("kit_")) return result();
       if (e.type === "PAYMENT_SUCCESS_WEBHOOK") return await settle(id, false);
       if (

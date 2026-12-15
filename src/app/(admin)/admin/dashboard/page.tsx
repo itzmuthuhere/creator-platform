@@ -1,3 +1,4 @@
+import Sales from "@/components/admin/Sales";
 export const dynamic = "force-dynamic";
 import React from "react";
 import { getServerSession } from "next-auth";
@@ -41,7 +42,7 @@ export default async function DashboardPage() {
     { label: "Total Posts", value: totalPosts, icon: FileText, color: "text-violet-600 bg-violet-50" },
     { label: "Published", value: publishedPosts, icon: TrendingUp, color: "text-green-600 bg-green-50" },
     { label: "Total Views", value: formatNumber(totalViews), icon: Eye, color: "text-blue-600 bg-blue-50" },
-    { label: "Affiliate Clicks", value: formatNumber(affiliateClicks), icon: ExternalLink, color: "text-orange-600 bg-orange-50" },
+    { label: "Post Affiliate Clicks", value: formatNumber(affiliateClicks), icon: ExternalLink, color: "text-orange-600 bg-orange-50" },
   ];
 
   return (
@@ -58,6 +59,7 @@ export default async function DashboardPage() {
           </Link>
         </div>
 
+        <Sales/>
         {/* Stats */}
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {stats.map(({ label, value, icon: Icon, color }) => (

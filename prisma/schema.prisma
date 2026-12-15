@@ -284,3 +284,47 @@ model KitFeedback {
   comment String
   submitted DateTime? @default(now()) @db.Timestamptz(6)
 }
+
+model ShopFile {
+  id String @id @default(cuid())
+  name String
+  body Bytes
+  products ShopProduct[]
+  orders ShopOrder[]
+}
+
+model ShopProduct {
+  id String @id @default(cuid())
+  title String
+  description String
+  image String
+  amount Int
+  physical Boolean
+  affiliate String?
+  clicks Int @default(0)
+  active Boolean
+  fileId String?
+  file ShopFile? @relation(fields:[fileId], references:[id])
+  orders ShopOrder[]
+  updatedAt DateTime @updatedAt
+}
+
+model ShopOrder {
+  id String @id
+  productId String
+  product ShopProduct @relation(fields:[productId], references:[id])
+  title String
+  amount Int
+  email String
+  phone String
+  address String?
+  fileId String?
+  file ShopFile? @relation(fields:[fileId], references:[id])
+  payment String? @unique
+  paid DateTime?
+  refunded Boolean @default(false)
+  sent DateTime?
+  shipped Boolean @default(false)
+  createdAt DateTime @default(now())
+  @@index([paid])
+}

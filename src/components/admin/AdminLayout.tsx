@@ -4,13 +4,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import {
-  LayoutDashboard, FileText, Plus, BarChart2, Tag,
+  ShoppingBag, LayoutDashboard, FileText, Plus, BarChart2, Tag,
   LogOut, Menu, X, Zap, ExternalLink, Mail, MessageSquare, BookOpen, User,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const NAV = [
   { label: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
+  { label: "Products & sales", href: "/admin/products", icon: ShoppingBag },
   { label: "All Posts", href: "/admin/posts", icon: FileText },
   { label: "New Post", href: "/admin/posts/new", icon: Plus },
   { label: "Categories", href: "/admin/categories", icon: Tag },
