@@ -573,3 +573,55 @@
     font-size: 20px;
   }
 }
+
+.languages {
+  position: sticky;
+  top: -32px;
+  background: #faf9f2;
+  padding: 12px 0;
+}
+.languages button {
+  flex: 1;
+  min-height: 46px;
+  padding-inline: 4px;
+}
+.library {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 20px;
+}
+.library li {
+  background: white;
+  border: 1px solid #dde4db;
+  border-radius: 14px;
+  padding: 14px 12px 10px;
+  margin-bottom: 10px;
+}
+.library strong {
+  display: flex;
+  gap: 10px;
+  line-height: 1.35;
+}
+.library span {
+  color: #137966;
+  font-variant-numeric: tabular-nums;
+}
+.library div {
+  display: grid;
+  grid-template-columns: 1fr 1.32fr;
+  gap: 6px;
+  margin-top: 12px;
+}
+.page .library a {
+  min-height: 46px;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 600;
+  background: #edf5ec;
+  border-radius: 9px;
+  gap: 6px;
+}
+.page .library a[download] {
+  background: var(--ink);
+  color: white;
+}

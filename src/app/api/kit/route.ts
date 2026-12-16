@@ -1,3 +1,4 @@
+import { unzipSync } from "fflate";
 import { gateway } from "@/lib/cashfree";
 import { shopEvent } from "@/lib/shop";
 import { NextRequest, NextResponse } from "next/server";
@@ -64,14 +65,43 @@ export async function GET(req: NextRequest) {
       { headers: { "Cache-Control": "private, no-store" } },
     );
   if (!editions.some((x) => x === name)) return result("Unknown edition");
-  return new Response(new Uint8Array(await readFile(file(name))), {
-    headers: {
-      "Content-Type": "application/zip",
-      "Content-Disposition":
-        'attachment; filename="TechPulzo-' + name + '.zip"',
-      "Cache-Control": "private, no-store",
-    },
-  });
+  const guide = req.nextUrl.searchParams.get("guide") ?? "1";
+  if (!/^(?:[1-9]|10)$/.test(guide)) return result("Unknown guide");
+  const prefix = guide.padStart(2, "0") + "-";
+  try {
+    const entries = unzipSync(await readFile(file(name)), {
+      filter: (entry) =>
+        entry.name.startsWith(prefix) &&
+        /^[a-zA-Z0-9-]+\.pdf$/i.test(entry.name) &&
+        entry.originalSize <= 32 * 1024 * 1024,
+    });
+    const [filename] = Object.keys(entries);
+    const pdf = entries[filename];
+    if (!pdf || Buffer.from(pdf.subarray(0, 5)).toString() !== "%PDF-")
+      throw Error("Missing PDF");
+    const mode =
+      req.nextUrl.searchParams.get("open") === "1" ? "inline" : "attachment";
+    return new Response(new Uint8Array(pdf), {
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition":
+          mode +
+          '; filename="TechPulzo-' +
+          name +
+          "-" +
+          filename.replace(/-(Tamil|TechPulzo)-/, "-") +
+          '"',
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  } catch {
+    console.error("Kit guide unavailable", name, guide);
+    return new Response(
+      "This PDF is temporarily unavailable. Please try again or contact TechPulzo. You do not need to pay again.",
+      { status: 503, headers: { "Cache-Control": "private, no-store" } },
+    );
+  }
 }
 async function code(email: string) {
   const otp = String(randomInt(100000, 1000000)),
@@ -213,7 +243,8 @@ export async function POST(req: NextRequest) {
         return result("Invalid signature", 403);
       const e = JSON.parse(raw),
         id = e.data?.order?.order_id || e.data?.refund?.order_id;
-      if (typeof id === "string" && /^shop_[a-f0-9]{32}$/.test(id)) return await shopEvent(id,e);
+      if (typeof id === "string" && /^shop_[a-f0-9]{32}$/.test(id))
+        return await shopEvent(id, e);
       if (typeof id !== "string" || !id.startsWith("kit_")) return result();
       if (e.type === "PAYMENT_SUCCESS_WEBHOOK") return await settle(id, false);
       if (

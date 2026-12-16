@@ -388,7 +388,7 @@ export default function Kit({
           ],
           [
             "How do I get my files?",
-            "Pay through Cashfree and enter the six-digit code sent to your email. Tap a ZIP to download it, then open it in Files on your phone to extract the PDFs.",
+            "Pay through Cashfree and enter the six-digit code sent to your email. Choose Tamil or English, then tap Open to read a PDF or Download to save it on your phone.",
           ],
           [
             "Can I come back later?",
@@ -456,19 +456,56 @@ export default function Kit({
           <>
             <h2>Your guides</h2>
             <p>
-              Both languages are included. Open each ZIP in Files to extract the
-              10 PDFs.
+              Choose a language. Open a PDF to read it or download it to keep on
+              your phone.
             </p>
-            {editions.map((name) => (
-              <a
-                className={s.file}
-                key={name}
-                download
-                href={"/api/kit?book=" + name}
-              >
-                {name} · ZIP <Download size={18} />
-              </a>
-            ))}
+            <div
+              className={s.options + " " + s.languages}
+              role="group"
+              aria-label="Guide language"
+            >
+              {editions.map((name) => (
+                <button
+                  key={name}
+                  aria-pressed={language === name}
+                  onClick={() => setLanguage(name)}
+                >
+                  {name === "Tamil" ? "தமிழ் · Tamil" : "English"}
+                </button>
+              ))}
+            </div>
+            <ol className={s.library} aria-label={language + " PDFs"}>
+              {guides.map((title, i) => {
+                const url = "/api/kit?book=" + language + "&guide=" + (i + 1);
+                return (
+                  <li key={title}>
+                    <strong>
+                      <span>{String(i + 1).padStart(2, "0")}</span>
+                      {title}
+                    </strong>
+                    <div>
+                      <a
+                        href={url + "&open=1"}
+                        target="_blank"
+                        rel="noopener"
+                        aria-label={"Open " + title + " in " + language}
+                      >
+                        <BookOpen size={16} />
+                        Open
+                      </a>
+                      <a
+                        href={url}
+                        download
+                        aria-label={"Download " + title + " in " + language}
+                      >
+                        <Download size={16} />
+                        Download
+                      </a>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
             {rated ? (
               <p>Thank you. Your feedback stays private.</p>
             ) : (
